@@ -27,3 +27,15 @@ func ReadLocation(ctx context.Context, query *queries.Queries, uuid pgtype.UUID)
 	}
 	return &location, nil
 }
+
+func UpdateLocation(ctx context.Context, query *queries.Queries, uuid pgtype.UUID, name pgtype.Text, address pgtype.Text) (*queries.Location, error) {
+	location, err := query.UpdateLocation(ctx, queries.UpdateLocationParams{
+		Uuid: uuid,	
+		Name: name,
+		Address: address,
+	})
+	if err != nil {
+		return nil, err
+	}
+	return &location, nil
+}

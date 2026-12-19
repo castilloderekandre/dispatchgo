@@ -50,3 +50,30 @@ func (q *Queries) GetLocation(ctx context.Context, uuid pgtype.UUID) (Location, 
 	)
 	return i, err
 }
+
+const updateLocation = `-- name: UpdateLocation :one
+UPDATE locations
+SET
+	name = COALESCE($1, name),
+	address = COALESCE($2, address)
+WHERE uuid = $3
+RETURNING uuid, name, address, created_at
+`
+
+type UpdateLocationParams struct {
+	Name    pgtype.Text
+	Address pgtype.Text
+	Uuid    pgtype.UUID
+}
+
+func (q *Queries) UpdateLocation(ctx context.Context, arg UpdateLocationParams) (Location, error) {
+	row := q.db.QueryRow(ctx, updateLocation, arg.Name, arg.Address, arg.Uuid)
+	var i Location
+	err := row.Scan(
+		&i.Uuid,
+		&i.Name,
+		&i.Address,
+		&i.CreatedAt,
+	)
+	return i, err
+}
