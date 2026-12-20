@@ -39,3 +39,11 @@ func UpdateLocation(ctx context.Context, query *queries.Queries, uuid pgtype.UUI
 	}
 	return &location, nil
 }
+
+func DeleteLocation(ctx context.Context, query *queries.Queries, uuid pgtype.UUID) error {
+	err := query.DeleteLocation(ctx, uuid)
+	if err != nil {
+		return err
+	}
+	return nil
+}
