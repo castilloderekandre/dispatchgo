@@ -37,6 +37,7 @@ func main() {
 	createFlag := flag.Bool("c", false, "Create a new location")
 	readFlag := flag.Bool("r", false, "Read a location")
 	updateFlag := flag.Bool("u", false, "Update a location")
+	deleteFlag := flag.Bool("d", false, "Delete a location")
 	id := flag.String("uuid", "", "The ID of the location")
 	name := flag.String("name", "", "The name of the location")
 	address := flag.String("address", "", "The address of the location")
@@ -95,6 +96,24 @@ func main() {
 				os.Exit(1)
 			}
 			helpers.PrintLocation(location)
+
+		case *deleteFlag:
+			if *id == "" {
+				slog.Error("ID is needed to delete location")
+				os.Exit(1)
+			}
+
+			uuid, scanErr := scanToUUID(*id)
+
+			if scanErr != nil {
+				slog.Error("UUID Scan failed", "error", scanErr)
+				os.Exit(1)
+			}
+			err := helpers.DeleteLocation(ctx, queries, uuid)
+			if err != nil {
+				slog.Error("Failed to delete location", "error", err)
+				os.Exit(1)
+			}
 	}
 }
 

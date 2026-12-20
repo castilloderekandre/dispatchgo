@@ -34,6 +34,16 @@ func (q *Queries) CreateLocation(ctx context.Context, arg CreateLocationParams) 
 	return i, err
 }
 
+const deleteLocation = `-- name: DeleteLocation :exec
+DELETE FROM locations
+WHERE uuid = $1
+`
+
+func (q *Queries) DeleteLocation(ctx context.Context, uuid pgtype.UUID) error {
+	_, err := q.db.Exec(ctx, deleteLocation, uuid)
+	return err
+}
+
 const getLocation = `-- name: GetLocation :one
 SELECT uuid, name, address, created_at FROM locations
 WHERE uuid = $1

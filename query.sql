@@ -14,3 +14,7 @@ SET
 	address = COALESCE(sqlc.narg('address'), address)
 WHERE uuid = sqlc.arg('uuid')
 RETURNING *;
+
+-- name: DeleteLocation :exec
+DELETE FROM locations
+WHERE uuid = $1;
