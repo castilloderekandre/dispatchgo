@@ -11,52 +11,141 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-const createLocation = `-- name: CreateLocation :one
-INSERT INTO locations (name, address)
-VALUES ($1, $2)
-RETURNING uuid, name, address, created_at
+const createClient = `-- name: CreateClient :one
+INSERT INTO clients (name)
+VALUES ($1)
+RETURNING id, name, created_at, deleted_at
 `
 
-type CreateLocationParams struct {
-	Name    string
-	Address string
-}
-
-func (q *Queries) CreateLocation(ctx context.Context, arg CreateLocationParams) (Location, error) {
-	row := q.db.QueryRow(ctx, createLocation, arg.Name, arg.Address)
-	var i Location
+func (q *Queries) CreateClient(ctx context.Context, name string) (Client, error) {
+	row := q.db.QueryRow(ctx, createClient, name)
+	var i Client
 	err := row.Scan(
-		&i.Uuid,
+		&i.ID,
 		&i.Name,
-		&i.Address,
 		&i.CreatedAt,
+		&i.DeletedAt,
 	)
 	return i, err
 }
 
-const deleteLocation = `-- name: DeleteLocation :exec
-DELETE FROM locations
-WHERE uuid = $1
+const createLocation = `-- name: CreateLocation :one
+INSERT INTO locations (client_id, name, address)
+VALUES ($1, $2, $3)
+RETURNING id, client_id, name, address, created_at, deleted_at
 `
 
-func (q *Queries) DeleteLocation(ctx context.Context, uuid pgtype.UUID) error {
-	_, err := q.db.Exec(ctx, deleteLocation, uuid)
-	return err
+type CreateLocationParams struct {
+	ClientID pgtype.UUID
+	Name     string
+	Address  string
 }
 
-const getLocation = `-- name: GetLocation :one
-SELECT uuid, name, address, created_at FROM locations
-WHERE uuid = $1
-`
-
-func (q *Queries) GetLocation(ctx context.Context, uuid pgtype.UUID) (Location, error) {
-	row := q.db.QueryRow(ctx, getLocation, uuid)
+func (q *Queries) CreateLocation(ctx context.Context, arg CreateLocationParams) (Location, error) {
+	row := q.db.QueryRow(ctx, createLocation, arg.ClientID, arg.Name, arg.Address)
 	var i Location
 	err := row.Scan(
-		&i.Uuid,
+		&i.ID,
+		&i.ClientID,
 		&i.Name,
 		&i.Address,
 		&i.CreatedAt,
+		&i.DeletedAt,
+	)
+	return i, err
+}
+
+const getClient = `-- name: GetClient :one
+SELECT id, name, created_at, deleted_at FROM clients
+WHERE id = $1
+`
+
+func (q *Queries) GetClient(ctx context.Context, id pgtype.UUID) (Client, error) {
+	row := q.db.QueryRow(ctx, getClient, id)
+	var i Client
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.CreatedAt,
+		&i.DeletedAt,
+	)
+	return i, err
+}
+
+const getLocation = `-- name: GetLocation :one
+SELECT id, client_id, name, address, created_at, deleted_at FROM locations
+WHERE id = $1
+`
+
+func (q *Queries) GetLocation(ctx context.Context, id pgtype.UUID) (Location, error) {
+	row := q.db.QueryRow(ctx, getLocation, id)
+	var i Location
+	err := row.Scan(
+		&i.ID,
+		&i.ClientID,
+		&i.Name,
+		&i.Address,
+		&i.CreatedAt,
+		&i.DeletedAt,
+	)
+	return i, err
+}
+
+const softDeleteClient = `-- name: SoftDeleteClient :one
+UPDATE clients SET deleted_at = now() WHERE id = $1 AND deleted_at IS NULL RETURNING id, name, created_at, deleted_at
+`
+
+func (q *Queries) SoftDeleteClient(ctx context.Context, id pgtype.UUID) (Client, error) {
+	row := q.db.QueryRow(ctx, softDeleteClient, id)
+	var i Client
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.CreatedAt,
+		&i.DeletedAt,
+	)
+	return i, err
+}
+
+const softDeleteLocation = `-- name: SoftDeleteLocation :one
+UPDATE locations SET deleted_at = now() WHERE id = $1 AND deleted_at IS NULL RETURNING id, client_id, name, address, created_at, deleted_at
+`
+
+func (q *Queries) SoftDeleteLocation(ctx context.Context, id pgtype.UUID) (Location, error) {
+	row := q.db.QueryRow(ctx, softDeleteLocation, id)
+	var i Location
+	err := row.Scan(
+		&i.ID,
+		&i.ClientID,
+		&i.Name,
+		&i.Address,
+		&i.CreatedAt,
+		&i.DeletedAt,
+	)
+	return i, err
+}
+
+const updateClient = `-- name: UpdateClient :one
+UPDATE clients
+SET
+	name = COALESCE($1, name)
+WHERE id = $2
+RETURNING id, name, created_at, deleted_at
+`
+
+type UpdateClientParams struct {
+	Name pgtype.Text
+	ID   pgtype.UUID
+}
+
+func (q *Queries) UpdateClient(ctx context.Context, arg UpdateClientParams) (Client, error) {
+	row := q.db.QueryRow(ctx, updateClient, arg.Name, arg.ID)
+	var i Client
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.CreatedAt,
+		&i.DeletedAt,
 	)
 	return i, err
 }
@@ -64,26 +153,35 @@ func (q *Queries) GetLocation(ctx context.Context, uuid pgtype.UUID) (Location, 
 const updateLocation = `-- name: UpdateLocation :one
 UPDATE locations
 SET
-	name = COALESCE($1, name),
-	address = COALESCE($2, address)
-WHERE uuid = $3
-RETURNING uuid, name, address, created_at
+	client_id = COALESCE($1, client_id),
+	name = COALESCE($2, name),
+	address = COALESCE($3, address)
+WHERE id = $4
+RETURNING id, client_id, name, address, created_at, deleted_at
 `
 
 type UpdateLocationParams struct {
-	Name    pgtype.Text
-	Address pgtype.Text
-	Uuid    pgtype.UUID
+	ClientID pgtype.UUID
+	Name     pgtype.Text
+	Address  pgtype.Text
+	ID       pgtype.UUID
 }
 
 func (q *Queries) UpdateLocation(ctx context.Context, arg UpdateLocationParams) (Location, error) {
-	row := q.db.QueryRow(ctx, updateLocation, arg.Name, arg.Address, arg.Uuid)
+	row := q.db.QueryRow(ctx, updateLocation,
+		arg.ClientID,
+		arg.Name,
+		arg.Address,
+		arg.ID,
+	)
 	var i Location
 	err := row.Scan(
-		&i.Uuid,
+		&i.ID,
+		&i.ClientID,
 		&i.Name,
 		&i.Address,
 		&i.CreatedAt,
+		&i.DeletedAt,
 	)
 	return i, err
 }

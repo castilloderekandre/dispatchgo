@@ -8,26 +8,75 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+type Client struct {
+	ID        pgtype.UUID
+	Name      string
+	CreatedAt pgtype.Timestamp
+	DeletedAt pgtype.Timestamp
+}
+
+type Comment struct {
+	ID        pgtype.UUID
+	TicketID  pgtype.UUID
+	Body      string
+	CreatedAt pgtype.Timestamp
+	DeletedAt pgtype.Timestamp
+}
+
 type Location struct {
-	Uuid pgtype.UUID
+	ID       pgtype.UUID
+	ClientID pgtype.UUID
 	// Current name of location. Needs rename transaction on update
 	Name      string
 	Address   string
 	CreatedAt pgtype.Timestamp
+	DeletedAt pgtype.Timestamp
 }
 
 type LocationAlias struct {
-	LocationUuid pgtype.UUID
-	Alias        string
+	ID         pgtype.UUID
+	LocationID pgtype.UUID
+	Alias      string
+	CreatedAt  pgtype.Timestamp
+	DeletedAt  pgtype.Timestamp
+}
+
+type LocationUser struct {
+	ID         pgtype.UUID
+	LocationID pgtype.UUID
+	UserID     pgtype.UUID
+	CreatedAt  pgtype.Timestamp
+	DeletedAt  pgtype.Timestamp
 }
 
 type LocationVendor struct {
-	LocationUuid pgtype.UUID
-	VendorUuid   pgtype.UUID
+	ID         pgtype.UUID
+	LocationID pgtype.UUID
+	VendorID   pgtype.UUID
+	CreatedAt  pgtype.Timestamp
+	DeletedAt  pgtype.Timestamp
+}
+
+type Ticket struct {
+	ID         pgtype.UUID
+	LocationID pgtype.UUID
+	UserID     pgtype.UUID
+	Title      string
+	Body       pgtype.Text
+	CreatedAt  pgtype.Timestamp
+	DeletedAt  pgtype.Timestamp
+}
+
+type User struct {
+	ID        pgtype.UUID
+	ClientID  pgtype.UUID
+	Name      string
+	CreatedAt pgtype.Timestamp
+	DeletedAt pgtype.Timestamp
 }
 
 type Vendor struct {
-	Uuid pgtype.UUID
+	ID pgtype.UUID
 	// Name of the business / vendor
 	Name string
 	// What system they manage at the location
@@ -35,4 +84,6 @@ type Vendor struct {
 	ContactNumber pgtype.Text
 	ContactEmail  pgtype.Text
 	Comment       pgtype.Text
+	CreatedAt     pgtype.Timestamp
+	DeletedAt     pgtype.Timestamp
 }
