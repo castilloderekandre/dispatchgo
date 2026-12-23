@@ -38,7 +38,8 @@ func main() {
 	readFlag := flag.Bool("r", false, "Read a location")
 	updateFlag := flag.Bool("u", false, "Update a location")
 	deleteFlag := flag.Bool("d", false, "Delete a location")
-	id := flag.String("uuid", "", "The ID of the location")
+	id_string := flag.String("id", "", "The ID of the location")
+	client_id_string := flag.String("client_id", "", "The client ID of the location")
 	name := flag.String("name", "", "The name of the location")
 	address := flag.String("address", "", "The address of the location")
 
@@ -50,7 +51,14 @@ func main() {
 				slog.Error("Name is required for creating location")
 				os.Exit(1)
 			}
-			location, err := helpers.CreateLocation(ctx, queries, *name, *address)
+
+			client_id_uuid, scanErr := scanToUUID(*client_id_string)
+			if scanErr != nil {
+				slog.Error("UUID Scan failed", "error", scanErr)
+				os.Exit(1)
+			}
+
+			location, err := helpers.CreateLocation(ctx, queries, client_id_uuid, *name, *address)
 			if err != nil {
 				slog.Error("Failed to create location", "error", err)
 				os.Exit(1)
@@ -58,18 +66,18 @@ func main() {
 			helpers.PrintLocation(location)
 
 		case *readFlag:
-			if *id == "" {
+			if *id_string == "" {
 				slog.Error("ID is required to find location")
 				os.Exit(1)
 			} else {
-				uuid, scanErr := scanToUUID(*id)
+				id_uuid, scanErr := scanToUUID(*id_string)
 
 				if scanErr != nil {
 					slog.Error("UUID Scan failed", "error", scanErr)
 					os.Exit(1)
 				}
 
-				location, err := helpers.ReadLocation(ctx, queries, uuid)
+				location, err := helpers.ReadLocation(ctx, queries, id_uuid)
 				if err != nil {
 					slog.Error("Failed to read location", "error", err)
 					os.Exit(1)
@@ -78,19 +86,26 @@ func main() {
 			}
 
 		case *updateFlag:
-			if *id == "" {
+			if *id_string == "" {
 				slog.Error("ID is needed to update location")
 				os.Exit(1)
 			}
 
-			uuid, scanErr := scanToUUID(*id)
+			id_uuid, scanErr := scanToUUID(*id_string)
 
 			if scanErr != nil {
-				slog.Error("UUID Scan failed", "error", scanErr)
+				slog.Error("Location UUID Scan failed", "error", scanErr)
 				os.Exit(1)
 			}
 
-			location, err := helpers.UpdateLocation(ctx, queries, uuid, unsetText(*name), unsetText(*address))
+			client_id_uuid, scanErr := scanToUUID(*client_id_string)
+
+			if scanErr != nil {
+				slog.Error("Client UUID Scan failed", "error", scanErr)
+				os.Exit(1)
+			}
+
+			location, err := helpers.UpdateLocation(ctx, queries, id_uuid, client_id_uuid, unsetText(*name), unsetText(*address))
 			if err != nil {
 				slog.Error("Failed to update location", "error", err)
 				os.Exit(1)
@@ -98,22 +113,23 @@ func main() {
 			helpers.PrintLocation(location)
 
 		case *deleteFlag:
-			if *id == "" {
+			if *id_string == "" {
 				slog.Error("ID is needed to delete location")
 				os.Exit(1)
 			}
 
-			uuid, scanErr := scanToUUID(*id)
+			id_uuid, scanErr := scanToUUID(*id_string)
 
 			if scanErr != nil {
 				slog.Error("UUID Scan failed", "error", scanErr)
 				os.Exit(1)
 			}
-			err := helpers.DeleteLocation(ctx, queries, uuid)
+			location, err := helpers.DeleteLocation(ctx, queries, id_uuid)
 			if err != nil {
 				slog.Error("Failed to delete location", "error", err)
 				os.Exit(1)
 			}
+			helpers.PrintLocation(location)
 	}
 }
 
@@ -126,10 +142,10 @@ func unsetText(s string) pgtype.Text {
 }
 
 func scanToUUID(s string) (pgtype.UUID, error) {
-	var uuid pgtype.UUID
-	err := uuid.Scan(s)
+	var id_uuid pgtype.UUID
+	err := id_uuid.Scan(s)
 
-	return uuid, err
+	return id_uuid, err
 }
 
 func run(ctx context.Context, c chan<- *pgxpool.Pool) {
